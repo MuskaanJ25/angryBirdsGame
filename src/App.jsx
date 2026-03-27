@@ -8,21 +8,77 @@ const GROUND_Y = 430;
 const SLING = { x: 130, y: 355 };
 const BIRD_RADIUS = 20;
 const MAX_PULL = 95;
-const STARTING_BIRDS = 4;
 
-const makeBlocks = () => [
-  { id: 'b1', x: 650, y: 370, w: 40, h: 60, hp: 2 },
-  { id: 'b2', x: 700, y: 370, w: 40, h: 60, hp: 2 },
-  { id: 'b3', x: 675, y: 325, w: 40, h: 40, hp: 2 },
-  { id: 'b4', x: 740, y: 360, w: 32, h: 70, hp: 3 },
-  { id: 'b5', x: 610, y: 360, w: 32, h: 70, hp: 3 },
+const LEVELS = [
+  {
+    id: 1,
+    name: 'Porch Panic',
+    birds: 4,
+    blocks: [
+      { id: '1-b1', x: 650, y: 370, w: 40, h: 60, hp: 2, material: 'wood' },
+      { id: '1-b2', x: 700, y: 370, w: 40, h: 60, hp: 2, material: 'wood' },
+      { id: '1-b3', x: 675, y: 325, w: 40, h: 40, hp: 2, material: 'wood' },
+      { id: '1-b4', x: 740, y: 360, w: 32, h: 70, hp: 3, material: 'stone' },
+      { id: '1-b5', x: 610, y: 360, w: 32, h: 70, hp: 3, material: 'stone' },
+    ],
+    targets: [
+      { id: '1-t1', x: 675, y: 392, r: 17, tone: 'fresh' },
+      { id: '1-t2', x: 716, y: 392, r: 17, tone: 'fresh' },
+      { id: '1-t3', x: 692, y: 346, r: 17, tone: 'moss' },
+    ],
+  },
+  {
+    id: 2,
+    name: 'Timber Yard',
+    birds: 5,
+    blocks: [
+      { id: '2-b1', x: 640, y: 370, w: 36, h: 60, hp: 2, material: 'wood' },
+      { id: '2-b2', x: 684, y: 370, w: 36, h: 60, hp: 2, material: 'glass' },
+      { id: '2-b3', x: 728, y: 370, w: 36, h: 60, hp: 2, material: 'wood' },
+      { id: '2-b4', x: 662, y: 330, w: 80, h: 30, hp: 2, material: 'stone' },
+      { id: '2-b5', x: 678, y: 290, w: 48, h: 34, hp: 2, material: 'glass' },
+      { id: '2-b6', x: 598, y: 355, w: 28, h: 75, hp: 3, material: 'stone' },
+    ],
+    targets: [
+      { id: '2-t1', x: 654, y: 392, r: 16, tone: 'moss' },
+      { id: '2-t2', x: 712, y: 392, r: 17, tone: 'fresh' },
+      { id: '2-t3', x: 702, y: 306, r: 16, tone: 'olive' },
+      { id: '2-t4', x: 742, y: 392, r: 16, tone: 'fresh' },
+    ],
+  },
+  {
+    id: 3,
+    name: 'Castle Stack',
+    birds: 5,
+    blocks: [
+      { id: '3-b1', x: 620, y: 365, w: 30, h: 65, hp: 3, material: 'stone' },
+      { id: '3-b2', x: 658, y: 365, w: 30, h: 65, hp: 2, material: 'wood' },
+      { id: '3-b3', x: 696, y: 365, w: 30, h: 65, hp: 3, material: 'stone' },
+      { id: '3-b4', x: 734, y: 365, w: 30, h: 65, hp: 2, material: 'wood' },
+      { id: '3-b5', x: 635, y: 322, w: 114, h: 28, hp: 2, material: 'glass' },
+      { id: '3-b6', x: 650, y: 285, w: 84, h: 30, hp: 3, material: 'stone' },
+      { id: '3-b7', x: 665, y: 248, w: 54, h: 30, hp: 2, material: 'wood' },
+    ],
+    targets: [
+      { id: '3-t1', x: 674, y: 394, r: 16, tone: 'olive' },
+      { id: '3-t2', x: 711, y: 394, r: 16, tone: 'fresh' },
+      { id: '3-t3', x: 692, y: 303, r: 17, tone: 'moss' },
+      { id: '3-t4', x: 692, y: 266, r: 15, tone: 'olive' },
+    ],
+  },
 ];
 
-const makeTargets = () => [
-  { id: 't1', x: 675, y: 392, r: 17 },
-  { id: 't2', x: 716, y: 392, r: 17 },
-  { id: 't3', x: 692, y: 346, r: 17 },
-];
+const materialStyle = {
+  wood: { fill: '#d6a86b', stroke: '#875129' },
+  stone: { fill: '#aab3bf', stroke: '#546173' },
+  glass: { fill: '#9de7ff', stroke: '#2b93b7' },
+};
+
+const toneStyle = {
+  fresh: { fill: '#89d34e', stroke: '#2f7f2c' },
+  moss: { fill: '#6abc47', stroke: '#2f7f2c' },
+  olive: { fill: '#93b93a', stroke: '#496e1f' },
+};
 
 const clampPull = (x, y) => {
   const dx = x - SLING.x;
@@ -36,16 +92,24 @@ const clampPull = (x, y) => {
   return { x: Math.min(SLING.x + nx * MAX_PULL, SLING.x + 20), y: SLING.y + ny * MAX_PULL };
 };
 
-const initialGame = () => ({
-  bird: { x: SLING.x, y: SLING.y, vx: 0, vy: 0, launched: false },
-  dragging: false,
-  birdsRemaining: STARTING_BIRDS,
-  score: 0,
-  blocks: makeBlocks(),
-  targets: makeTargets(),
-  status: 'aim',
-  restFrames: 0,
-});
+const createLevelState = (levelIndex, score, levelBaseScore) => {
+  const level = LEVELS[levelIndex];
+  return {
+    levelIndex,
+    level,
+    bird: { x: SLING.x, y: SLING.y, vx: 0, vy: 0, launched: false },
+    dragging: false,
+    birdsRemaining: level.birds,
+    score,
+    levelBaseScore,
+    blocks: level.blocks.map((block) => ({ ...block })),
+    targets: level.targets.map((target) => ({ ...target })),
+    status: 'aim',
+    restFrames: 0,
+  };
+};
+
+const initialGame = () => createLevelState(0, 0, 0);
 
 const getSvgPoint = (event, svgRef) => {
   const rect = svgRef.current?.getBoundingClientRect();
@@ -57,7 +121,7 @@ const getSvgPoint = (event, svgRef) => {
 };
 
 const simulate = (prev) => {
-  if (prev.dragging || prev.status === 'won' || prev.status === 'lost' || !prev.bird.launched) {
+  if (prev.dragging || prev.status === 'won' || prev.status === 'lost' || prev.status === 'campaignWon' || !prev.bird.launched) {
     return prev;
   }
 
@@ -109,7 +173,7 @@ const simulate = (prev) => {
       if (hpLoss === 0) return block;
       const nextHp = block.hp - hpLoss;
       if (nextHp <= 0) {
-        scoreGain += 120;
+        scoreGain += block.material === 'stone' ? 170 : block.material === 'glass' ? 100 : 120;
         return null;
       }
       return { ...block, hp: nextHp };
@@ -132,13 +196,14 @@ const simulate = (prev) => {
   });
 
   if (targets.length === 0) {
+    const isLastLevel = prev.levelIndex === LEVELS.length - 1;
     return {
       ...prev,
       bird: { ...bird, vx: 0, vy: 0, launched: false },
       targets,
       blocks,
       score: prev.score + scoreGain + 1000,
-      status: 'won',
+      status: isLastLevel ? 'campaignWon' : 'won',
       restFrames: 0,
     };
   }
@@ -197,6 +262,18 @@ function App() {
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
   }, []);
+
+  useEffect(() => {
+    if (game.status !== 'won') return;
+    const timer = setTimeout(() => {
+      setGame((prev) => {
+        if (prev.status !== 'won') return prev;
+        const nextIndex = prev.levelIndex + 1;
+        return createLevelState(nextIndex, prev.score, prev.score);
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [game.status]);
 
   const bands = useMemo(() => {
     const birdX = game.dragging ? game.bird.x : SLING.x;
@@ -282,6 +359,9 @@ function App() {
               Restart
             </button>
             <span className="inline-flex min-h-[44px] items-center rounded-full bg-white px-4 text-base font-semibold text-sling-700 shadow">
+              Level {game.level.id}: {game.level.name}
+            </span>
+            <span className="inline-flex min-h-[44px] items-center rounded-full bg-white px-4 text-base font-semibold text-sling-700 shadow">
               <Bird className="mr-2 h-5 w-5" />
               Birds: {game.birdsRemaining}
             </span>
@@ -336,14 +416,39 @@ function App() {
 
             {game.blocks.map((block) => (
               <g key={block.id}>
-                <rect x={block.x} y={block.y} width={block.w} height={block.h} rx="5" fill="#d6a86b" stroke="#875129" strokeWidth="4" />
-                {block.hp === 1 && <line x1={block.x + 7} y1={block.y + 10} x2={block.x + block.w - 7} y2={block.y + block.h - 10} stroke="#7a4024" strokeWidth="4" />}
+                <rect
+                  x={block.x}
+                  y={block.y}
+                  width={block.w}
+                  height={block.h}
+                  rx="5"
+                  fill={materialStyle[block.material].fill}
+                  stroke={materialStyle[block.material].stroke}
+                  strokeWidth="4"
+                />
+                {block.hp === 1 && (
+                  <line
+                    x1={block.x + 7}
+                    y1={block.y + 10}
+                    x2={block.x + block.w - 7}
+                    y2={block.y + block.h - 10}
+                    stroke={materialStyle[block.material].stroke}
+                    strokeWidth="4"
+                  />
+                )}
               </g>
             ))}
 
             {game.targets.map((target) => (
               <g key={target.id}>
-                <circle cx={target.x} cy={target.y} r={target.r} fill="#89d34e" stroke="#2f7f2c" strokeWidth="4" />
+                <circle
+                  cx={target.x}
+                  cy={target.y}
+                  r={target.r}
+                  fill={toneStyle[target.tone].fill}
+                  stroke={toneStyle[target.tone].stroke}
+                  strokeWidth="4"
+                />
                 <circle cx={target.x - 6} cy={target.y - 3} r="2.5" fill="#202020" />
                 <circle cx={target.x + 6} cy={target.y - 3} r="2.5" fill="#202020" />
               </g>
@@ -354,7 +459,7 @@ function App() {
             <circle cx={game.bird.x - 8} cy={game.bird.y - 4} r="3.5" fill="#fff" />
           </svg>
 
-          {(game.status === 'won' || game.status === 'lost') && (
+          {(game.status === 'won' || game.status === 'lost' || game.status === 'campaignWon') && (
             <div className="absolute inset-0 flex items-center justify-center bg-slate-950/45 p-4">
               <motion.div
                 initial={{ opacity: 0, scale: 0.92, y: 8 }}
@@ -363,18 +468,30 @@ function App() {
                 className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
               >
                 <h2 className="text-3xl font-extrabold tracking-tight text-sling-700">
-                  {game.status === 'won' ? 'Level Cleared' : 'Out of Birds'}
+                  {game.status === 'won' ? 'Level Cleared' : game.status === 'campaignWon' ? 'All Levels Cleared' : 'Out of Birds'}
                 </h2>
                 <p className="mt-2 text-base text-slate-700">
-                  {game.status === 'won' ? 'Perfect shot sequence. Targets are down.' : 'Try a new launch angle and power.'}
+                  {game.status === 'won'
+                    ? 'Loading next level...'
+                    : game.status === 'campaignWon'
+                      ? 'You finished every setup in the campaign.'
+                      : 'Try this level again with a new launch angle.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setGame(initialGame())}
-                  className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-sling-500 px-6 py-2 text-base font-semibold text-white transition hover:brightness-110 active:scale-[0.98]"
-                >
-                  Play Again
-                </button>
+                {game.status !== 'won' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (game.status === 'campaignWon') {
+                        setGame(initialGame());
+                        return;
+                      }
+                      setGame(createLevelState(game.levelIndex, game.levelBaseScore, game.levelBaseScore));
+                    }}
+                    className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-sling-500 px-6 py-2 text-base font-semibold text-white transition hover:brightness-110 active:scale-[0.98]"
+                  >
+                    {game.status === 'campaignWon' ? 'Play Again' : 'Retry Level'}
+                  </button>
+                )}
               </motion.div>
             </div>
           )}
